@@ -61,12 +61,12 @@ type TTLCache[K comparable, V any] struct {
 	shards *Sharded[K, *ttlShard[K, V]]
 }
 
-func NewTTLCache[K comparable, V any](hash func(K) uint64, defaultTTL time.Duration, shardCount int) (*TTLCache[K, V], error) {
+func NewTTLCache[K comparable, V any](hash func(K) uint64, defaultTTL time.Duration, shardsCount int) (*TTLCache[K, V], error) {
 	if defaultTTL <= 0 {
 		return nil, errors.New("default ttl must be positive")
 	}
 
-	shardedCache, err := NewSharded(shardCount, hash, func() *ttlShard[K, V] {
+	shardedCache, err := NewSharded(shardsCount, hash, func() *ttlShard[K, V] {
 		return &ttlShard[K, V]{
 			data:       make(map[K]ttlEntry[V]),
 			defaultTTL: defaultTTL,

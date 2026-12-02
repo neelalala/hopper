@@ -19,7 +19,7 @@ type TTLCache[K comparable, V any] struct {
 	shardsCount int
 	now         func() time.Time
 
-	defaultTTL time.Duration
+	entryTTL time.Duration
 
 	shards *sharded.Sharded[K, *ttlShard[K, V]]
 	done   chan struct{}
@@ -29,7 +29,7 @@ type TTLCache[K comparable, V any] struct {
 func NewTTLCache[K comparable, V any](hash func(K) uint64, opts ...Option[K, V]) (*TTLCache[K, V], error) {
 	ttlCache := &TTLCache[K, V]{
 		shardsCount: DefaultShardsCount,
-		defaultTTL:  DefaultEntryTTL,
+		entryTTL:    DefaultEntryTTL,
 		now:         time.Now,
 		done:        make(chan struct{}),
 	}
@@ -41,7 +41,7 @@ func NewTTLCache[K comparable, V any](hash func(K) uint64, opts ...Option[K, V])
 	shardedCache, err := sharded.NewSharded(ttlCache.shardsCount, hash, func() *ttlShard[K, V] {
 		return &ttlShard[K, V]{
 			data:       make(map[K]ttlEntry[V]),
-			defaultTTL: ttlCache.defaultTTL,
+			defaultTTL: ttlCache.entryTTL,
 			now:        ttlCache.now,
 		}
 	})

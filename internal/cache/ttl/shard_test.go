@@ -1,0 +1,92 @@
+package ttl
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func TestTTLShard(t *testing.T) {
+	const (
+		key        = "key"
+		expiredKey = "expired"
+		defaultTTL = time.Minute
+	)
+	timeChan := make(chan time.Time, 1)
+	now := func() time.Time {
+		var zero time.Time
+		select {
+		case t := <-timeChan:
+			return t
+		default:
+			t.Fatal("no time provided in timeChan: deadlock")
+			return zero
+		}
+	}
+	currTime := time.Now()
+	expidation := currTime.Add(defaultTTL)
+
+	shard := &ttlShard[string, int]{
+		data:       make(map[string]ttlEntry[int]),
+		defaultTTL: defaultTTL,
+		now:        now,
+	}
+
+	t.Run("get: no value", func(t *testing.T) {
+		val, ok := shard.get(key)
+		assert.False(t, ok, "no value yet")
+		assert.Zero(t, val, "zero value")
+	})
+
+	t.Run("put", func(t *testing.T) {
+		timeChan <- currTime
+		shard.put(key, 1)
+	})
+
+	t.Run("get: have value", func(t *testing.T) {
+		timeChan <- currTime
+		val, ok := shard.get(key)
+		assert.True(t, ok, "have value")
+		assert.Equal(t, 1, val)
+	})
+
+	t.Run("put: other value", func(t *testing.T) {
+		timeChan <- currTime
+		shard.put(key, 2)
+	})
+
+	t.Run("get: other value", func(t *testing.T) {
+		timeChan <- currTime
+		val, ok := shard.get(key)
+		assert.True(t, ok, "have other value")
+		assert.Equal(t, 2, val)
+	})
+
+	t.Run("put: expired", func(t *testing.T) {
+		timeChan <- currTime
+		shard.put(expiredKey, -1)
+	})
+
+	t.Run("get: expired value", func(t *testing.T) {
+		timeChan <- expidation
+		val, ok := shard.get(expiredKey)
+		assert.False(t, ok, "value expired")
+		assert.Zero(t, val, "expired value")
+	})
+
+	t.Run("delete: have value", func(t *testing.T) {
+		shard.delete(key)
+	})
+
+	t.Run("get: deleted value", func(t *testing.T) {
+		timeChan <- currTime
+		val, ok := shard.get(key)
+		assert.False(t, ok, "value deleted")
+		assert.Zero(t, val, "deleted value")
+	})
+
+	t.Run("delete: no value", func(t *testing.T) {
+		shard.delete(key)
+	})
+}

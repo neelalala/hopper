@@ -1,0 +1,91 @@
+package cache
+
+import (
+	"fmt"
+	"sync"
+	"time"
+)
+
+type ttlEntry[V any] struct {
+	value      V
+	expiration time.Time
+}
+
+type ttlShard[K comparable, V any] struct {
+	sync.Mutex
+	data map[K]ttlEntry[V]
+
+	defaultTTL time.Duration
+	now        func() time.Time
+}
+
+func (s *ttlShard[K, V]) get(key K) (V, bool) {
+	var zero V
+
+	s.Lock()
+	defer s.Unlock()
+
+	entry, ok := s.data[key]
+	if !ok {
+		return zero, false
+	}
+
+	if !entry.expiration.After(s.now()) {
+		delete(s.data, key)
+		return zero, false
+	}
+	return entry.value, true
+}
+
+func (s *ttlShard[K, V]) put(key K, val V) {
+	s.Lock()
+	defer s.Unlock()
+
+	s.data[key] = ttlEntry[V]{
+		value:      val,
+		expiration: s.now().Add(s.defaultTTL),
+	}
+}
+
+func (s *ttlShard[K, V]) delete(key K) {
+	s.Lock()
+	defer s.Unlock()
+
+	delete(s.data, key)
+}
+
+type TTLCache[K comparable, V any] struct {
+	defaultTTL time.Duration
+
+	shards *Sharded[K, *ttlShard[K, V]]
+}
+
+func NewTTLCache[K comparable, V any](hash func(K) uint64, defaultTTL time.Duration, shardCount int) (*TTLCache[K, V], error) {
+	shardedCache, err := NewSharded(shardCount, hash, func() *ttlShard[K, V] {
+		return &ttlShard[K, V]{
+			data:       make(map[K]ttlEntry[V]),
+			defaultTTL: defaultTTL,
+			now:        time.Now,
+		}
+	})
+	if err != nil {
+		return nil, fmt.Errorf("create ttl cache: %w", err)
+	}
+
+	return &TTLCache[K, V]{
+		defaultTTL: defaultTTL,
+		shards:     shardedCache,
+	}, nil
+}
+
+func (c *TTLCache[K, V]) Get(key K) (V, bool) {
+	return c.shards.GetShard(key).get(key)
+}
+
+func (c *TTLCache[K, V]) Put(key K, val V) {
+	c.shards.GetShard(key).put(key, val)
+}
+
+func (c *TTLCache[K, V]) Delete(key K) {
+	c.shards.GetShard(key).delete(key)
+}

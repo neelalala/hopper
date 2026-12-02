@@ -1,7 +1,6 @@
-package cache
+package ttl
 
 import (
-	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -9,63 +8,17 @@ import (
 	"github.com/neelalala/hopper/internal/cache/internal/sharded"
 )
 
-type ttlEntry[V any] struct {
-	value      V
-	expiration time.Time
-}
+const (
+	DefaultEntryTTL    = time.Minute
+	DefaultShardsCount = 64
+)
 
-type ttlShard[K comparable, V any] struct {
-	sync.Mutex
-	data map[K]ttlEntry[V]
-
-	defaultTTL time.Duration
-	now        func() time.Time
-}
-
-func (s *ttlShard[K, V]) get(key K) (V, bool) {
-	s.Lock()
-	defer s.Unlock()
-
-	return s.unsafeGet(key)
-}
-
-func (s *ttlShard[K, V]) unsafeGet(key K) (V, bool) {
-	var zero V
-
-	entry, ok := s.data[key]
-	if !ok {
-		return zero, false
-	}
-
-	if !entry.expiration.After(s.now()) {
-		delete(s.data, key)
-		return zero, false
-	}
-	return entry.value, true
-}
-
-func (s *ttlShard[K, V]) put(key K, val V) {
-	s.Lock()
-	defer s.Unlock()
-
-	s.unsafePut(key, val)
-}
-
-func (s *ttlShard[K, V]) unsafePut(key K, val V) {
-	s.data[key] = ttlEntry[V]{
-		value:      val,
-		expiration: s.now().Add(s.defaultTTL),
-	}
-}
-
-func (s *ttlShard[K, V]) delete(key K) {
-	s.Lock()
-	defer s.Unlock()
-
-	delete(s.data, key)
-}
+type Option[K comparable, V any] func(*TTLCache[K, V])
 
 type TTLCache[K comparable, V any] struct {
+	shardsCount int
+	now         func() time.Time
+
 	defaultTTL time.Duration
 
 	shards *sharded.Sharded[K, *ttlShard[K, V]]
@@ -73,27 +26,32 @@ type TTLCache[K comparable, V any] struct {
 	once   sync.Once
 }
 
-func NewTTLCache[K comparable, V any](hash func(K) uint64, defaultTTL time.Duration, shardsCount int) (*TTLCache[K, V], error) {
-	if defaultTTL <= 0 {
-		return nil, errors.New("default ttl must be positive")
+func NewTTLCache[K comparable, V any](hash func(K) uint64, opts ...Option[K, V]) (*TTLCache[K, V], error) {
+	ttlCache := &TTLCache[K, V]{
+		shardsCount: DefaultShardsCount,
+		defaultTTL:  DefaultEntryTTL,
+		now:         time.Now,
+		done:        make(chan struct{}),
 	}
 
-	shardedCache, err := sharded.NewSharded(shardsCount, hash, func() *ttlShard[K, V] {
+	for _, opt := range opts {
+		opt(ttlCache)
+	}
+
+	shardedCache, err := sharded.NewSharded(ttlCache.shardsCount, hash, func() *ttlShard[K, V] {
 		return &ttlShard[K, V]{
 			data:       make(map[K]ttlEntry[V]),
-			defaultTTL: defaultTTL,
-			now:        time.Now,
+			defaultTTL: ttlCache.defaultTTL,
+			now:        ttlCache.now,
 		}
 	})
 	if err != nil {
 		return nil, fmt.Errorf("create ttl cache: %w", err)
 	}
 
-	return &TTLCache[K, V]{
-		defaultTTL: defaultTTL,
-		shards:     shardedCache,
-		done:       make(chan struct{}),
-	}, nil
+	ttlCache.shards = shardedCache
+
+	return ttlCache, nil
 }
 
 func (c *TTLCache[K, V]) Get(key K) (V, bool) {

@@ -88,4 +88,18 @@ func TestTTLShard(t *testing.T) {
 	t.Run("delete: no value", func(t *testing.T) {
 		shard.delete(key)
 	})
+
+	t.Run("put expired and delete expired", func(t *testing.T) {
+		timeChan <- currTime
+		shard.put(expiredKey, -2)
+
+		timeChan <- expidation
+		shard.deleteExpired()
+
+		timeChan <- currTime
+		zero, ok := shard.get(expiredKey)
+
+		assert.False(t, ok, "expired key must be deleted")
+		assert.Zero(t, zero, "expired value")
+	})
 }

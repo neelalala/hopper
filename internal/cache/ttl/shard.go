@@ -60,3 +60,15 @@ func (s *ttlShard[K, V]) delete(key K) {
 
 	delete(s.data, key)
 }
+
+func (s *ttlShard[K, V]) deleteExpired() {
+	now := s.now()
+	s.Lock()
+	defer s.Unlock()
+
+	for key, val := range s.data {
+		if !val.expiration.After(now) {
+			delete(s.data, key)
+		}
+	}
+}

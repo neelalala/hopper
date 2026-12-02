@@ -22,7 +22,7 @@ func TestOptions(t *testing.T) {
 	assert.NoError(t, err, "create cache with valid options")
 	assert.NotNil(t, cache, "cache")
 
-	assert.Equal(t, time.Second, cache.defaultTTL, "default entry ttl")
+	assert.Equal(t, time.Second, cache.entryTTL, "default entry ttl")
 	assert.Equal(t, 32, cache.shardsCount, "shards count")
 	assert.Equal(t, now(), cache.now(), "now function")
 	invalidOpts := []struct {
@@ -33,6 +33,8 @@ func TestOptions(t *testing.T) {
 		{name: "zero entry ttl", fn: func() { WithEntryTTL[string, int](0) }},
 		{name: "negative shards count", fn: func() { WithShardsCount[string, int](-10) }},
 		{name: "zero shards count", fn: func() { WithShardsCount[string, int](0) }},
+		{name: "negative janitor interval", fn: func() { WithJanitorInterval[string, int](-time.Minute) }},
+		{name: "zero janitor interval", fn: func() { WithJanitorInterval[string, int](0) }},
 	}
 
 	for _, tt := range invalidOpts {

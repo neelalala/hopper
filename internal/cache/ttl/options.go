@@ -7,7 +7,7 @@ func WithEntryTTL[K comparable, V any](ttl time.Duration) Option[K, V] {
 		panic("cache entry ttl must be positive")
 	}
 	return func(c *TTLCache[K, V]) {
-		c.defaultTTL = ttl
+		c.entryTTL = ttl
 	}
 }
 
@@ -26,5 +26,14 @@ func WithTimeFunc[K comparable, V any](now func() time.Time) Option[K, V] {
 	}
 	return func(c *TTLCache[K, V]) {
 		c.now = now
+	}
+}
+
+func WithJanitorInterval[K comparable, V any](interval time.Duration) Option[K, V] {
+	if interval <= 0 {
+		panic("janitor interval must be positive")
+	}
+	return func(c *TTLCache[K, V]) {
+		c.janitorInterval = interval
 	}
 }

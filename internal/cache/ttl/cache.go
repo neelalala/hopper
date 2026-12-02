@@ -9,8 +9,9 @@ import (
 )
 
 const (
-	DefaultEntryTTL    = time.Minute
-	DefaultShardsCount = 64
+	DefaultEntryTTL        = time.Minute
+	DefaultJanitorInterval = time.Minute
+	DefaultShardsCount     = 64
 )
 
 type Option[K comparable, V any] func(*TTLCache[K, V])
@@ -19,7 +20,8 @@ type TTLCache[K comparable, V any] struct {
 	shardsCount int
 	now         func() time.Time
 
-	entryTTL time.Duration
+	entryTTL        time.Duration
+	janitorInterval time.Duration
 
 	shards *sharded.Sharded[K, *ttlShard[K, V]]
 	done   chan struct{}
@@ -28,10 +30,11 @@ type TTLCache[K comparable, V any] struct {
 
 func NewTTLCache[K comparable, V any](hash func(K) uint64, opts ...Option[K, V]) (*TTLCache[K, V], error) {
 	ttlCache := &TTLCache[K, V]{
-		shardsCount: DefaultShardsCount,
-		entryTTL:    DefaultEntryTTL,
-		now:         time.Now,
-		done:        make(chan struct{}),
+		shardsCount:     DefaultShardsCount,
+		entryTTL:        DefaultEntryTTL,
+		janitorInterval: DefaultJanitorInterval,
+		now:             time.Now,
+		done:            make(chan struct{}),
 	}
 
 	for _, opt := range opts {
@@ -78,4 +81,27 @@ func (c *TTLCache[K, V]) LoadOrStore(key K, val V) (actual V, loaded bool) {
 
 	shard.unsafePut(key, val)
 	return val, true
+}
+
+func (c *TTLCache[K, V]) Start() {
+	go c.startJanotor()
+}
+
+func (c *TTLCache[K, V]) Stop() {
+	c.once.Do(func() {
+		close(c.done)
+	})
+}
+
+func (c *TTLCache[K, V]) startJanotor() {
+	ticker := time.NewTicker(c.janitorInterval)
+
+	select {
+	case <-c.done:
+		return
+	case <-ticker.C:
+		c.shards.RangeShards(func(ts *ttlShard[K, V]) {
+			ts.deleteExpired()
+		})
+	}
 }

@@ -8,16 +8,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-type mockShard struct {
-	val int
-}
-
 func TestSharded_NewSharded(t *testing.T) {
 	tests := []struct {
 		name       string
 		shardCount int
 		hash       func(string) uint64
-		newShard   func() mockShard
+		newShard   func() *int
 		wantErr    bool
 	}{
 		{
@@ -27,8 +23,8 @@ func TestSharded_NewSharded(t *testing.T) {
 				r, _ := strconv.ParseUint(key, 10, 64)
 				return r
 			},
-			newShard: func() mockShard {
-				return mockShard{}
+			newShard: func() *int {
+				return new(0)
 			},
 			wantErr: false,
 		},
@@ -39,8 +35,8 @@ func TestSharded_NewSharded(t *testing.T) {
 				r, _ := strconv.ParseUint(key, 10, 64)
 				return r
 			},
-			newShard: func() mockShard {
-				return mockShard{}
+			newShard: func() *int {
+				return new(0)
 			},
 			wantErr: true,
 		},
@@ -51,8 +47,8 @@ func TestSharded_NewSharded(t *testing.T) {
 				r, _ := strconv.ParseUint(key, 10, 64)
 				return r
 			},
-			newShard: func() mockShard {
-				return mockShard{}
+			newShard: func() *int {
+				return new(0)
 			},
 			wantErr: true,
 		},
@@ -60,8 +56,8 @@ func TestSharded_NewSharded(t *testing.T) {
 			name:       "nil hash",
 			shardCount: 10,
 			hash:       nil,
-			newShard: func() mockShard {
-				return mockShard{}
+			newShard: func() *int {
+				return new(0)
 			},
 			wantErr: true,
 		},
@@ -98,8 +94,8 @@ func TestSharded_GetShard(t *testing.T) {
 		return hash
 	}
 
-	mockNewShard := func() *mockShard {
-		return &mockShard{}
+	mockNewShard := func() *int {
+		return new(0)
 	}
 
 	sharded, err := NewSharded(3, mockHash, mockNewShard)
@@ -139,8 +135,8 @@ func TestSharded_GetShard(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			shard := sharded.GetShard(tt.key)
-			assert.Equal(t, tt.expectedVal, shard.val, "shard value")
-			shard.val++
+			assert.Equal(t, tt.expectedVal, *shard, "shard value")
+			*shard = *shard + 1
 		})
 	}
 }

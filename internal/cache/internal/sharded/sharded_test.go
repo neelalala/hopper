@@ -19,9 +19,8 @@ func TestSharded_NewSharded(t *testing.T) {
 		{
 			name:       "success",
 			shardCount: 10,
-			hash: func(key string) uint64 {
-				r, _ := strconv.ParseUint(key, 10, 64)
-				return r
+			hash: func(string) uint64 {
+				return 0
 			},
 			newShard: func() *int {
 				return new(0)
@@ -31,9 +30,8 @@ func TestSharded_NewSharded(t *testing.T) {
 		{
 			name:       "negative shard count",
 			shardCount: -10,
-			hash: func(key string) uint64 {
-				r, _ := strconv.ParseUint(key, 10, 64)
-				return r
+			hash: func(string) uint64 {
+				return 0
 			},
 			newShard: func() *int {
 				return new(0)
@@ -43,9 +41,8 @@ func TestSharded_NewSharded(t *testing.T) {
 		{
 			name:       "zero shard count",
 			shardCount: 0,
-			hash: func(key string) uint64 {
-				r, _ := strconv.ParseUint(key, 10, 64)
-				return r
+			hash: func(string) uint64 {
+				return 0
 			},
 			newShard: func() *int {
 				return new(0)
@@ -64,9 +61,8 @@ func TestSharded_NewSharded(t *testing.T) {
 		{
 			name:       "nil new shard",
 			shardCount: 10,
-			hash: func(key string) uint64 {
-				r, _ := strconv.ParseUint(key, 10, 64)
-				return r
+			hash: func(string) uint64 {
+				return 0
 			},
 			newShard: nil,
 			wantErr:  true,
@@ -138,5 +134,29 @@ func TestSharded_GetShard(t *testing.T) {
 			assert.Equal(t, tt.expectedVal, *shard, "shard value")
 			*shard = *shard + 1
 		})
+	}
+}
+
+func TestSharded_RangeShards(t *testing.T) {
+	mockHash := func(s string) uint64 {
+		hash, err := strconv.ParseUint(s, 10, 64)
+		require.NoError(t, err, "mock hash")
+		return hash
+	}
+
+	mockNewShard := func() *int {
+		return new(0)
+	}
+
+	sharded, err := NewSharded(3, mockHash, mockNewShard)
+	require.NoError(t, err, "create new sharded")
+	require.NotNil(t, sharded, "sharded")
+
+	sharded.RangeShards(func(i *int) {
+		*i = *i + 1
+	})
+
+	for _, shard := range sharded.shards {
+		assert.Equal(t, 1, *shard, "shard value")
 	}
 }

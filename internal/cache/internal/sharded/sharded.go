@@ -42,3 +42,9 @@ func (c *Sharded[K, S]) GetShard(key K) S {
 
 	return c.shards[hash%uint64(len(c.shards))]
 }
+
+func (c *Sharded[K, S]) RangeShards(fn func(S)) {
+	for _, shard := range c.shards {
+		fn(shard)
+	}
+}

@@ -1,6 +1,7 @@
 package cache
 
 import (
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -61,6 +62,10 @@ type TTLCache[K comparable, V any] struct {
 }
 
 func NewTTLCache[K comparable, V any](hash func(K) uint64, defaultTTL time.Duration, shardCount int) (*TTLCache[K, V], error) {
+	if defaultTTL <= 0 {
+		return nil, errors.New("default ttl must be positive")
+	}
+
 	shardedCache, err := NewSharded(shardCount, hash, func() *ttlShard[K, V] {
 		return &ttlShard[K, V]{
 			data:       make(map[K]ttlEntry[V]),

@@ -42,9 +42,7 @@ func TestTTLShard(t *testing.T) {
 	t.Run("put", func(t *testing.T) {
 		timeChan <- currTime
 		shard.put(key, 1)
-	})
 
-	t.Run("get: have value", func(t *testing.T) {
 		timeChan <- currTime
 		val, ok := shard.get(key)
 		assert.True(t, ok, "have value")
@@ -54,9 +52,7 @@ func TestTTLShard(t *testing.T) {
 	t.Run("put: other value", func(t *testing.T) {
 		timeChan <- currTime
 		shard.put(key, 2)
-	})
 
-	t.Run("get: other value", func(t *testing.T) {
 		timeChan <- currTime
 		val, ok := shard.get(key)
 		assert.True(t, ok, "have other value")
@@ -66,9 +62,7 @@ func TestTTLShard(t *testing.T) {
 	t.Run("put: expired", func(t *testing.T) {
 		timeChan <- currTime
 		shard.put(expiredKey, -1)
-	})
 
-	t.Run("get: expired value", func(t *testing.T) {
 		timeChan <- expidation
 		val, ok := shard.get(expiredKey)
 		assert.False(t, ok, "value expired")
@@ -77,9 +71,7 @@ func TestTTLShard(t *testing.T) {
 
 	t.Run("delete: have value", func(t *testing.T) {
 		shard.delete(key)
-	})
 
-	t.Run("get: deleted value", func(t *testing.T) {
 		val, ok := shard.get(key)
 		assert.False(t, ok, "value deleted")
 		assert.Zero(t, val, "deleted value")
@@ -89,7 +81,7 @@ func TestTTLShard(t *testing.T) {
 		shard.delete(key)
 	})
 
-	t.Run("put expired and delete expired", func(t *testing.T) {
+	t.Run("delete expired", func(t *testing.T) {
 		timeChan <- currTime
 		shard.put(expiredKey, -2)
 

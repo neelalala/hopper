@@ -90,3 +90,69 @@ func TestTTLShard(t *testing.T) {
 		shard.delete(key)
 	})
 }
+
+func TestTTLCache_NewTTLCache(t *testing.T) {
+	tests := []struct {
+		name        string
+		hash        func(string) uint64
+		defaultTTL  time.Duration
+		shardsCount int
+		wantErr     bool
+	}{
+		{
+			name:        "success",
+			hash:        func(string) uint64 { return 0 },
+			defaultTTL:  time.Minute,
+			shardsCount: 10,
+			wantErr:     false,
+		},
+		{
+			name:        "nil hash",
+			hash:        nil,
+			defaultTTL:  time.Minute,
+			shardsCount: 10,
+			wantErr:     true,
+		},
+		{
+			name:        "negative ttl",
+			hash:        func(string) uint64 { return 0 },
+			defaultTTL:  -time.Minute,
+			shardsCount: 10,
+			wantErr:     true,
+		},
+		{
+			name:        "zero ttl",
+			hash:        func(string) uint64 { return 0 },
+			defaultTTL:  0,
+			shardsCount: 10,
+			wantErr:     true,
+		},
+		{
+			name:        "negative shards count",
+			hash:        func(string) uint64 { return 0 },
+			defaultTTL:  time.Minute,
+			shardsCount: -10,
+			wantErr:     true,
+		},
+		{
+			name:        "zero shards count",
+			hash:        func(string) uint64 { return 0 },
+			defaultTTL:  time.Minute,
+			shardsCount: 0,
+			wantErr:     true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cache, err := NewTTLCache[string, int](tt.hash, tt.defaultTTL, tt.shardsCount)
+			if tt.wantErr {
+				assert.Error(t, err)
+				assert.Nil(t, cache, "cache")
+			} else {
+				assert.NoError(t, err)
+				assert.NotNil(t, cache, "cache")
+			}
+		})
+	}
+}

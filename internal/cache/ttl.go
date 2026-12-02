@@ -21,10 +21,14 @@ type ttlShard[K comparable, V any] struct {
 }
 
 func (s *ttlShard[K, V]) get(key K) (V, bool) {
-	var zero V
-
 	s.Lock()
 	defer s.Unlock()
+
+	return s.unsafeGet(key)
+}
+
+func (s *ttlShard[K, V]) unsafeGet(key K) (V, bool) {
+	var zero V
 
 	entry, ok := s.data[key]
 	if !ok {
@@ -42,6 +46,10 @@ func (s *ttlShard[K, V]) put(key K, val V) {
 	s.Lock()
 	defer s.Unlock()
 
+	s.unsafePut(key, val)
+}
+
+func (s *ttlShard[K, V]) unsafePut(key K, val V) {
 	s.data[key] = ttlEntry[V]{
 		value:      val,
 		expiration: s.now().Add(s.defaultTTL),
@@ -93,4 +101,18 @@ func (c *TTLCache[K, V]) Put(key K, val V) {
 
 func (c *TTLCache[K, V]) Delete(key K) {
 	c.shards.GetShard(key).delete(key)
+}
+
+func (c *TTLCache[K, V]) LoadOrStore(key K, val V) (actual V, loaded bool) {
+	shard := c.shards.GetShard(key)
+
+	shard.Lock()
+	defer shard.Unlock()
+
+	if actual, loaded = shard.unsafeGet(key); loaded {
+		return
+	}
+
+	shard.unsafePut(key, val)
+	return val, true
 }

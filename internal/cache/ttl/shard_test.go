@@ -80,7 +80,6 @@ func TestTTLShard(t *testing.T) {
 	})
 
 	t.Run("get: deleted value", func(t *testing.T) {
-		timeChan <- currTime
 		val, ok := shard.get(key)
 		assert.False(t, ok, "value deleted")
 		assert.Zero(t, val, "deleted value")

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	"github.com/neelalala/hopper/internal/cache/internal/sharded"
 )
 
 type ttlEntry[V any] struct {
@@ -66,7 +68,9 @@ func (s *ttlShard[K, V]) delete(key K) {
 type TTLCache[K comparable, V any] struct {
 	defaultTTL time.Duration
 
-	shards *Sharded[K, *ttlShard[K, V]]
+	shards *sharded.Sharded[K, *ttlShard[K, V]]
+	done   chan struct{}
+	once   sync.Once
 }
 
 func NewTTLCache[K comparable, V any](hash func(K) uint64, defaultTTL time.Duration, shardsCount int) (*TTLCache[K, V], error) {
@@ -74,7 +78,7 @@ func NewTTLCache[K comparable, V any](hash func(K) uint64, defaultTTL time.Durat
 		return nil, errors.New("default ttl must be positive")
 	}
 
-	shardedCache, err := NewSharded(shardsCount, hash, func() *ttlShard[K, V] {
+	shardedCache, err := sharded.NewSharded(shardsCount, hash, func() *ttlShard[K, V] {
 		return &ttlShard[K, V]{
 			data:       make(map[K]ttlEntry[V]),
 			defaultTTL: defaultTTL,
@@ -88,6 +92,7 @@ func NewTTLCache[K comparable, V any](hash func(K) uint64, defaultTTL time.Durat
 	return &TTLCache[K, V]{
 		defaultTTL: defaultTTL,
 		shards:     shardedCache,
+		done:       make(chan struct{}),
 	}, nil
 }
 

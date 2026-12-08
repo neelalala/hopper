@@ -80,7 +80,7 @@ func (c *TTLCache[K, V]) LoadOrStore(key K, val V) (actual V, loaded bool) {
 	}
 
 	shard.unsafePut(key, val)
-	return val, true
+	return val, false
 }
 
 func (c *TTLCache[K, V]) Start() {
@@ -96,12 +96,14 @@ func (c *TTLCache[K, V]) Stop() {
 func (c *TTLCache[K, V]) startJanotor() {
 	ticker := time.NewTicker(c.janitorInterval)
 
-	select {
-	case <-c.done:
-		return
-	case <-ticker.C:
-		c.shards.RangeShards(func(ts *ttlShard[K, V]) {
-			ts.deleteExpired()
-		})
+	for {
+		select {
+		case <-c.done:
+			return
+		case <-ticker.C:
+			c.shards.RangeShards(func(ts *ttlShard[K, V]) {
+				ts.deleteExpired()
+			})
+		}
 	}
 }

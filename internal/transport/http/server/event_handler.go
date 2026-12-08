@@ -30,8 +30,8 @@ type eventJSON struct {
 }
 
 type errorResponseJSON struct {
-	Error   string
-	Message string
+	Error   string `json:"error"`
+	Message string `json:"message"`
 }
 
 type Handler struct {

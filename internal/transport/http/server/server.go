@@ -26,7 +26,7 @@ func New(addr string, ingester EventIngester, log *slog.Logger) *Server {
 
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("POST /events", handler.HandleEvent)
+	mux.HandleFunc("POST /api/v1/events", handler.HandleEvent)
 
 	httpServer := &http.Server{
 		Addr:    addr,

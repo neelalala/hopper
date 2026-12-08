@@ -5,6 +5,7 @@ go 1.27.1
 require (
 	github.com/ClickHouse/clickhouse-go/v2 v2.51.0
 	github.com/ilyakaznacheev/cleanenv v1.5.0
+	github.com/medama-io/go-useragent v1.2.5
 	github.com/stretchr/testify v1.12.1
 )
 
@@ -12,6 +13,7 @@ require (
 	github.com/BurntSushi/toml v1.2.1 // indirect
 	github.com/ClickHouse/ch-go v0.75.0 // indirect
 	github.com/andybalholm/brotli v1.2.7 // indirect
+	github.com/boyter/go-string v1.0.5 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/go-faster/city v1.0.1 // indirect
 	github.com/go-faster/errors v0.8.0 // indirect

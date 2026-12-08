@@ -21,4 +21,4 @@ clickhouse-down:
 clickhouse-clean:
 	docker compose down -v clickhouse
 
-.PHONY: run build test
+.PHONY: run build test clickhouse-up clickhouse-run-migration clickhouse-down clickhouse-clean

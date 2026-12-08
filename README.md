@@ -70,7 +70,7 @@ flowchart LR
 ```json
 {
   "id": "27f41b0c-41e0-46fd-ba7c-cf3befe746c4",
-  "name": "event name, eg: banner_clicked",
+  "name": "banner_clicked",
   "user_id": "user_1",
   "client_time": "2026-12-08T16:44:00Z",
   "properties": {

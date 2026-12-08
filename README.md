@@ -56,11 +56,61 @@ flowchart LR
 - `internal/pipeline/processors` – процессоры событий
 - `internal/batcher` – накопление батчей и отправка их по размеру или таймеру
 - `internal/config` – конфигурация приложения
-- `internal/cache` – шардированный кеш
+- `internal/cache` – шардированный TTL кеш
 
 ## API и схема данных
 
-TBD
+### API
+
+Единственный HTTP-метод:
+
+- Эндпоинт `POST /api/v1/events`
+- Принимает тело со схемой:
+
+```json
+{
+  "id": string (uuid),
+  "name": string,
+  "user_id": string,
+  client_time: string (RFC 3339),
+  "properties": object/array
+}
+```
+
+- Успешный ответ: `200 OK` и пустое тело
+- Ошибка:
+  - Невалидный JSON: `400 Bad Requst`, код ошибки `BAD_REQUEST_BODY`
+  - Невалидный ID события: `400 Bad Requst`, код ошибки `BAD_EVENT_ID`
+  - Буффер события переполнен: `429 Too Many Requests`, код ошибки `CHAN_IS_FULL`
+  - Сервис выключается: `503 Service Unavailable`, код ошибки `SHUTTING_DOWN`
+  - Внутренняя ошибка сервиса: `500 Internal Error`, код ошибки `INTERNAL_ERROR`
+- Схема ответа при ошибке:
+
+```json
+{
+  "error": string (код ошибки),
+  "message": string
+}
+```
+
+### Схема данных в ClickHouse
+
+Сейчас таблица для событий должна быть строго заданной:
+
+```sql
+CREATE TABLE IF NOT EXISTS events (
+  id UUID,
+  name String,
+  user_id String,
+  client_time DateTime,
+  server_time DateTime,
+  ip String,
+  user_agent String,
+  user_os String,
+  user_device String,
+  properties JSON
+) ENGINE = MergeTree() ORDER BY (server_time, user_id);
+```
 
 ## Тестирование и бенчмарки
 
@@ -75,9 +125,12 @@ make test
 
 ### Покрытие
 
-```
-github.com/neelalala/hopper/internal/batcher      coverage: 95.8% of statements
-github.com/neelalala/hopper/internal/pipeline     coverage: 97.2% of statements
+```text
+github.com/neelalala/hopper/internal/batcher                 coverage: 94.4% of statements
+github.com/neelalala/hopper/internal/cache/internal/sharded  coverage: 100.0% of statements
+github.com/neelalala/hopper/internal/cache/ttl               coverage: 96.9% of statements
+github.com/neelalala/hopper/internal/pipeline                coverage: 97.2% of statements
+github.com/neelalala/hopper/internal/pipeline/processors     coverage: 81.8% of statements
 ```
 
 ## Состояние проекта

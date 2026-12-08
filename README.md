@@ -69,11 +69,13 @@ flowchart LR
 
 ```json
 {
-  "id": string (uuid),
-  "name": string,
-  "user_id": string,
-  client_time: string (RFC 3339),
-  "properties": object/array
+  "id": "27f41b0c-41e0-46fd-ba7c-cf3befe746c4",
+  "name": "event name, eg: banner_clicked",
+  "user_id": "user_1",
+  "client_time": "2026-12-08T16:44:00Z",
+  "properties": {
+    "object": "or array"
+  }
 }
 ```
 
@@ -88,8 +90,8 @@ flowchart LR
 
 ```json
 {
-  "error": string (код ошибки),
-  "message": string
+  "error": "BAD_REQUEST_BODY",
+  "message": "unable to parse request body: event json"
 }
 ```
 

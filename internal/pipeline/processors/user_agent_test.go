@@ -14,13 +14,20 @@ import (
 func TestUserAgent_Process(t *testing.T) {
 	p := NewUserAgent()
 
+	id := uuid.New()
+	name := "test event"
+	clientTime := time.Now()
+	serverTime := clientTime.Add(time.Second)
+	ip := "127.0.0.1"
+	properties := json.RawMessage([]byte("{}"))
+
 	ev := event.Event{
-		ID:         uuid.New(),
-		Name:       "test event",
-		ClientTime: time.Now(),
-		ServerTime: time.Now(),
-		IP:         "127.0.0.1",
-		Properties: json.RawMessage([]byte("{}")),
+		ID:         id,
+		Name:       name,
+		ClientTime: clientTime,
+		ServerTime: serverTime,
+		IP:         ip,
+		Properties: properties,
 	}
 
 	tests := []struct {
@@ -87,6 +94,7 @@ func TestUserAgent_Process(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			ev := ev
+			ev.Name = tt.name
 			ev.UserAgent = tt.userAgent
 			drop, err := p.Process(context.Background(), &ev)
 
@@ -95,6 +103,13 @@ func TestUserAgent_Process(t *testing.T) {
 
 			assert.Equal(t, tt.device, ev.UserDevice, "device "+tt.name)
 			assert.Equal(t, tt.os, ev.UserOS, "os "+tt.name)
+
+			assert.Equal(t, id, ev.ID, "id")
+			assert.Equal(t, tt.name, ev.Name, "name")
+			assert.Equal(t, clientTime, ev.ClientTime, "client time")
+			assert.Equal(t, serverTime, ev.ServerTime, "server time")
+			assert.Equal(t, ip, ev.IP, "IP")
+			assert.Equal(t, properties, ev.Properties, "properties")
 		})
 	}
 }

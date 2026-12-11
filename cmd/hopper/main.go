@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"log/slog"
 	"os"
@@ -18,7 +19,10 @@ import (
 )
 
 func main() {
-	cfg, err := config.Parse("config.yaml")
+	configFlag := flag.String("config", "", "Path to YAML configuration. By default used only environment variables")
+	flag.Parse()
+
+	cfg, err := config.Parse(*configFlag)
 	if err != nil {
 		slog.Error("parse config", slog.String("error", err.Error()))
 		return

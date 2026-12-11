@@ -16,11 +16,11 @@ type UserAgent struct {
 	dropEmpty bool
 }
 
-func NewUserAgent(cfg UserAgentConfig) *UserAgent {
+func NewUserAgent(cfg UserAgentConfig) (*UserAgent, error) {
 	return &UserAgent{
 		parser:    useragent.NewParser(),
 		dropEmpty: cfg.DropEmpty,
-	}
+	}, nil
 }
 
 func (ua *UserAgent) Process(_ context.Context, ev *event.Event) (drop bool, err error) {

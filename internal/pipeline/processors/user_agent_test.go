@@ -9,6 +9,7 @@ import (
 
 	"github.com/neelalala/hopper/internal/event"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUserAgent_Process(t *testing.T) {
@@ -109,7 +110,9 @@ func TestUserAgent_Process(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := NewUserAgent(UserAgentConfig{DropEmpty: tt.dropEmpty})
+			p, err := NewUserAgent(UserAgentConfig{DropEmpty: tt.dropEmpty})
+			require.NoError(t, err, "create processor")
+			require.NotNil(t, p, "processot")
 
 			ev := ev
 			ev.Name = tt.name

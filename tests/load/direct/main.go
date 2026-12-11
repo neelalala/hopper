@@ -105,7 +105,7 @@ func main() {
 				if err != nil {
 					key = fmt.Sprintf("Error: %v", err)
 				} else {
-					resp.Body.Close()
+					_ = resp.Body.Close()
 					key = resp.Status
 				}
 

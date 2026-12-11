@@ -26,11 +26,6 @@ type apiEvent struct {
 	Properties map[string]any `json:"properties"`
 }
 
-type apiError struct {
-	Error   string `json:"error"`
-	Message string `json:"message"`
-}
-
 var eventNames = []string{"banner_clicked", "page_view", "button_pressed", "purchase"}
 
 func makePayload() []byte {
@@ -81,7 +76,7 @@ func main() {
 				if err != nil {
 					key = fmt.Sprintf("Error: %v", err)
 				} else {
-					resp.Body.Close()
+					_ = resp.Body.Close()
 					key = resp.Status
 				}
 

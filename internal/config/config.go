@@ -56,10 +56,17 @@ type Config struct {
 
 func Parse(configPath string) (Config, error) {
 	var cfg Config
-	err := cleanenv.ReadConfig(configPath, &cfg)
-	if err != nil {
-		return Config{}, err
-	}
 
+	if configPath != "" {
+		err := cleanenv.ReadConfig(configPath, &cfg)
+		if err != nil {
+			return Config{}, err
+		}
+	} else {
+		err := cleanenv.ReadEnv(&cfg)
+		if err != nil {
+			return Config{}, err
+		}
+	}
 	return cfg, nil
 }

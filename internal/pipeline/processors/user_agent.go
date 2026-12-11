@@ -7,24 +7,30 @@ import (
 	"github.com/neelalala/hopper/internal/event"
 )
 
-type UserAgent struct {
-	parser *useragent.Parser
+type UserAgentConfig struct {
+	DropEmpty bool `yaml:"drop_empty"`
 }
 
-func NewUserAgent() *UserAgent {
+type UserAgent struct {
+	parser    *useragent.Parser
+	dropEmpty bool
+}
+
+func NewUserAgent(cfg UserAgentConfig) *UserAgent {
 	return &UserAgent{
-		parser: useragent.NewParser(),
+		parser:    useragent.NewParser(),
+		dropEmpty: cfg.DropEmpty,
 	}
 }
 
 func (ua *UserAgent) Process(_ context.Context, ev *event.Event) (drop bool, err error) {
-	if ev.UserAgent == "" {
-		return
+	if ua.dropEmpty && ev.UserAgent == "" {
+		return true, nil
 	}
 	agent := ua.parser.Parse(ev.UserAgent)
 
 	ev.UserDevice = agent.Device().String()
 	ev.UserOS = agent.OS().String()
 
-	return
+	return false, nil
 }

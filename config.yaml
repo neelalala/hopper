@@ -1,6 +1,18 @@
 pipeline:
   sink-timeout: 30s
   worker-count: 4
+  processors:
+    - type: "validate"
+      config:
+        drop_empty_user_id: false
+    - type: "deduplicate"
+      config:
+        ttl: 5m
+        shards_count: 64
+        janitor_interval: 5m
+    - type: "user_agent"
+      config:
+        drop_empty: false
 
 batcher:
   worker-count: 1

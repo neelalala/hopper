@@ -50,6 +50,7 @@ func NewHandler(ingester EventIngester, log *slog.Logger) *Handler {
 func (h *Handler) HandleEvent(w http.ResponseWriter, req *http.Request) {
 	var reqEvent eventJSON
 	if err := json.NewDecoder(req.Body).Decode(&reqEvent); err != nil {
+		h.log.Debug("error decoding msg", "error", err.Error())
 		h.writeError(w, http.StatusBadRequest, ResponseErrorBadRequestBody, "unable to parse request body: event json")
 		return
 	}

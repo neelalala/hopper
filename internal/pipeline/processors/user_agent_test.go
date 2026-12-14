@@ -9,11 +9,10 @@ import (
 
 	"github.com/neelalala/hopper/internal/event"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestUserAgent_Process(t *testing.T) {
-	p := NewUserAgent()
-
 	id := uuid.New()
 	name := "test event"
 	clientTime := time.Now()
@@ -35,6 +34,7 @@ func TestUserAgent_Process(t *testing.T) {
 		userAgent string
 		device    string
 		os        string
+		dropEmpty bool
 	}{
 		{
 			name:      "Chrome on Windows",
@@ -89,20 +89,47 @@ func TestUserAgent_Process(t *testing.T) {
 			device:    "Desktop",
 			os:        "Windows",
 		},
+		{
+			name:      "Empty, drop=false",
+			userAgent: "",
+			dropEmpty: false,
+		},
+		{
+			name:      "Empty, drop=true",
+			userAgent: "",
+			dropEmpty: true,
+		},
+		{
+			name:      "Not empty, drop=true",
+			userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:159.0) Gecko/20100101 Firefox/159.0",
+			device:    "Desktop",
+			os:        "Windows",
+			dropEmpty: true,
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			p, err := NewUserAgent(UserAgentConfig{DropEmpty: tt.dropEmpty})
+			require.NoError(t, err, "create processor")
+			require.NotNil(t, p, "processot")
+
 			ev := ev
 			ev.Name = tt.name
 			ev.UserAgent = tt.userAgent
 			drop, err := p.Process(context.Background(), &ev)
 
-			assert.False(t, drop, "drop "+tt.name)
-			assert.NoError(t, err, "error "+tt.name)
+			assert.NoError(t, err, "error")
 
-			assert.Equal(t, tt.device, ev.UserDevice, "device "+tt.name)
-			assert.Equal(t, tt.os, ev.UserOS, "os "+tt.name)
+			switch tt.dropEmpty {
+			case true:
+				assert.Equal(t, tt.userAgent == "", drop, "drop empty user agent")
+			case false:
+				assert.False(t, drop, "drop")
+			}
+
+			assert.Equal(t, tt.device, ev.UserDevice, "device")
+			assert.Equal(t, tt.os, ev.UserOS, "os")
 
 			assert.Equal(t, id, ev.ID, "id")
 			assert.Equal(t, tt.name, ev.Name, "name")

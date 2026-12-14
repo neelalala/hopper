@@ -4,13 +4,20 @@ import (
 	"time"
 
 	"github.com/ilyakaznacheev/cleanenv"
+	"gopkg.in/yaml.v3"
 )
 
+type ProcessorConfig struct {
+	Type   string    `yaml:"type"`
+	Config yaml.Node `yaml:"config"`
+}
+
 type PipelineConfig struct {
-	SinkTimeout   time.Duration `yaml:"sink-timeout" env:"SINK_TIMEOUT"`
-	WorkerTimeout time.Duration `yaml:"worker-timeout" env:"PIPELINE_WORKER_TIMEOUT"`
-	BufferSize    int           `yaml:"buffer-size" env:"PIPELINE_BUFFER_SIZE"`
-	WorkerCount   int           `yaml:"worker-count" env:"PIPELINE_WORKER_COUNT"`
+	SinkTimeout   time.Duration     `yaml:"sink-timeout" env:"SINK_TIMEOUT"`
+	WorkerTimeout time.Duration     `yaml:"worker-timeout" env:"PIPELINE_WORKER_TIMEOUT"`
+	BufferSize    int               `yaml:"buffer-size" env:"PIPELINE_BUFFER_SIZE"`
+	WorkerCount   int               `yaml:"worker-count" env:"PIPELINE_WORKER_COUNT"`
+	Processors    []ProcessorConfig `yaml:"processors"`
 }
 
 type BatcherConfig struct {
@@ -49,10 +56,17 @@ type Config struct {
 
 func Parse(configPath string) (Config, error) {
 	var cfg Config
-	err := cleanenv.ReadConfig(configPath, &cfg)
-	if err != nil {
-		return Config{}, err
-	}
 
+	if configPath != "" {
+		err := cleanenv.ReadConfig(configPath, &cfg)
+		if err != nil {
+			return Config{}, err
+		}
+	} else {
+		err := cleanenv.ReadEnv(&cfg)
+		if err != nil {
+			return Config{}, err
+		}
+	}
 	return cfg, nil
 }
